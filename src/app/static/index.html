@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AWR1843BOOST Real-Time Indoor Motion Recognition</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot" id="conn-dot"></div>
+      <div>
+        <h1>TI AWR1843BOOST · Indoor Human Motion Recognition</h1>
+        <p class="subtitle">77 GHz TDM-MIMO FMCW Radar · Threshold Comparison Engine (He et al., IEEE Access 2025)</p>
+      </div>
+    </div>
+    <div class="status-meta">
+      <span class="chip" id="chip-conn">Connecting…</span>
+      <span class="chip" id="chip-fps">10.0 Hz</span>
+      <span class="chip" id="chip-frame">Frame #0</span>
+    </div>
+  </header>
+
+  <main class="dashboard-grid">
+    <!-- Panel 1: Range-Doppler Map with uRD box -->
+    <section class="card panel-rd">
+      <div class="card-header">
+        <h2>1. Range–Doppler Map (cRD &amp; &mu;RD Box)</h2>
+        <span class="card-note">Zero-Doppler Clutter Suppressed</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-rd" width="520" height="320"></canvas>
+      </div>
+    </section>
+
+    <!-- Panel 2: Scrolling Micro-Doppler Signature -->
+    <section class="card panel-mds">
+      <div class="card-header">
+        <h2>2. Micro-Doppler Signature MDS(v, n)</h2>
+        <span class="card-note" id="note-vthresh">Threshold: &pm;&Delta;v</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-mds" width="520" height="320"></canvas>
+      </div>
+    </section>
+
+    <!-- Panel 3: Scrolling Height Signature -->
+    <section class="card panel-hs">
+      <div class="card-header">
+        <h2>3. Height Signature HS(h<sub>q</sub>, n)</h2>
+        <span class="card-note" id="note-hthresh">Threshold T<sub>height</sub>: 1.35 m</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-hs" width="520" height="320"></canvas>
+      </div>
+    </section>
+
+    <!-- Panel 4: 2D Polar / Cartesian Room Map -->
+    <section class="card panel-room">
+      <div class="card-header">
+        <h2>4. 2D Indoor Polar &amp; Cartesian Room Map</h2>
+        <span class="card-note" id="note-target-coords">d<sub>0</sub>: — m · &theta;<sub>1</sub>: — &deg;</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-room" width="520" height="340"></canvas>
+      </div>
+    </section>
+
+    <!-- Panel 5: Motion State Hero Badge, Calibration & Timeline -->
+    <section class="card panel-state">
+      <div class="card-header">
+        <h2>5. Motion State, Calibration &amp; Timeline</h2>
+        <span class="card-note" id="note-gt">Ground Truth: —</span>
+      </div>
+
+      <div class="hero-state-box" id="hero-box">
+        <div class="hero-label">CURRENT MOTION STATE</div>
+        <div class="hero-state" id="hero-state">Initializing…</div>
+        <div class="clutter-banner hidden" id="clutter-banner">
+          BROADBAND CLUTTER REJECTED (SPINNING FAN / NON-HUMAN MOTION)
+        </div>
+        <div class="sub-metrics">
+          <div class="metric"><span>Velocity Class</span><strong id="m-vel-cls">—</strong></div>
+          <div class="metric"><span>Height Class</span><strong id="m-height-cls">—</strong></div>
+          <div class="metric"><span>Furniture Zone</span><strong id="m-zone">—</strong></div>
+          <div class="metric"><span>v(n)</span><strong id="m-v">—</strong></div>
+          <div class="metric"><span>h(n)</span><strong id="m-h">—</strong></div>
+          <div class="metric"><span>d<sub>0</sub> / &theta;<sub>1</sub> / &theta;<sub>2</sub></span><strong id="m-pos">—</strong></div>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="control-block">
+          <h3>Calibrate Furniture Zone</h3>
+          <p class="help-text">Capture current live target (d<sub>0</sub>, &theta;<sub>1</sub>) to save polar zone bounds in <code>room_profile.yaml</code>.</p>
+          <div class="control-row">
+            <select id="cal-zone">
+              <option value="door">Door</option>
+              <option value="chair">Chair</option>
+              <option value="bed">Bed</option>
+            </select>
+            <label title="Range margin (±m)">&pm;&Delta;d <input id="cal-dm" type="number" value="0.6" step="0.1" min="0.2" max="2.0" /></label>
+            <label title="Azimuth margin (±deg)">&pm;&Delta;&theta; <input id="cal-tm" type="number" value="14" step="1" min="4" max="45" /></label>
+            <button id="btn-calibrate" class="btn-primary">Calibrate Furniture Zone</button>
+          </div>
+          <div class="toast" id="cal-toast"></div>
+        </div>
+
+        <div class="control-block">
+          <h3>Acquisition Source &amp; DSP Config</h3>
+          <div class="control-row">
+            <select id="sel-scenario">
+              <option value="room_sequence_fig19">Fig. 19: Full 6-Step Room Sequence</option>
+              <option value="tangential_walking">Tangential Walking (v_rad ≈ 0)</option>
+              <option value="case1_empty_chair">Fig. 15 #1: Empty Chair (No Target)</option>
+              <option value="case2_sitting_still">Fig. 15 #2: Sitting Still</option>
+              <option value="case3_sitting_slight_motion">Fig. 15 #3: Sitting + Slight Motion</option>
+              <option value="case4_standing_still">Fig. 15 #4: Standing Still</option>
+              <option value="case5_standing_slight_motion">Fig. 15 #5: Standing + Slight Motion</option>
+              <option value="case6_walking">Fig. 15 #6: Walking</option>
+              <option value="case7_fan_off">Fig. 15 #7: Fan Off (Static)</option>
+              <option value="case8_fan_on">Fig. 15 #8: Spinning Fan Clutter</option>
+            </select>
+            <button id="btn-apply-scenario" class="btn-secondary">Switch Scenario</button>
+          </div>
+          <div class="control-row toggles-row">
+            <label><input type="checkbox" id="chk-exact-phase" checked /> Exact &lambda;/2 Phase (e<sup>-j&pi;sin&theta;</sup>)</label>
+            <label><input type="checkbox" id="chk-4rx" /> 4-Rx Azimuth</label>
+            <label>H<sub>subj</sub> (cm) <input id="inp-subj-cm" type="number" value="170" step="1" min="90" max="220" /></label>
+            <label>H<sub>chair</sub> (cm) <input id="inp-chair-cm" type="number" value="45" step="1" min="20" max="80" /></label>
+            <button id="btn-apply-dsp" class="btn-secondary">Apply</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline-block">
+        <h3>Motion Timeline Log</h3>
+        <div class="timeline-list" id="timeline-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

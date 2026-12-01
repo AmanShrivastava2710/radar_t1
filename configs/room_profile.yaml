@@ -1,0 +1,45 @@
+radar:
+  height_m: 1.2
+  max_range_m: 4.8
+  min_valid_range_m: 0.25
+  window: hann
+  angle_step_deg: 2.0
+  use_exact_phase_shift: true
+  use_4rx_azimuth: false
+  tdm_doppler_comp: true
+  range_window_L: 3
+  velocity_window_H: 20
+
+subject:
+  height_cm: 170.0
+  chair_height_cm: 45.0
+
+classifier:
+  smoothing_window: 5
+  angle_change_threshold_deg: 2.0
+  velocity_threshold_scale: 1.05
+  min_peak_snr_db: 9.0
+  min_peak_amplitude: 0.05
+  clutter_spread_ratio_threshold: 0.25
+  clutter_peak_count_threshold: 6
+
+room:
+  width_m: 5.8
+  depth_m: 4.5
+
+furniture_zones:
+  door:
+    d_min: 2.5
+    d_max: 4.0
+    theta_min: -68.0
+    theta_max: -36.0
+  chair:
+    d_min: 2.1
+    d_max: 3.3
+    theta_min: -30.0
+    theta_max: -5.0
+  bed:
+    d_min: 1.8
+    d_max: 3.6
+    theta_min: 20.0
+    theta_max: 58.0
